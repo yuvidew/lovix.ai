@@ -6,8 +6,10 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { GalleryVerticalEnd, Loader2, Eye, EyeOff } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 
-import { cn } from "@/lib/utils";
+import { signIn } from "@/lib/auth-client";
 import { Button } from "@/components/ui/button";
 import {
     Form,
@@ -32,12 +34,10 @@ const signInSchema = z.object({
 
 type SignInFormData = z.infer<typeof signInSchema>;
 
-export default function SigninPage({
-    className,
-    ...props
-}: React.ComponentProps<"div">) {
+export default function SigninPage() {
     const [showPassword, setShowPassword] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const router = useRouter();
 
     const form = useForm<SignInFormData>({
         resolver: zodResolver(signInSchema),
@@ -50,16 +50,28 @@ export default function SigninPage({
     const onSubmit = async (data: SignInFormData) => {
         setIsSubmitting(true);
         try {
-            // TODO: Implement actual sign-in logic
-            console.log("Sign in data:", data);
-            await new Promise((resolve) => setTimeout(resolve, 1500));
+            const result = await signIn.email({
+                email: data.email,
+                password: data.password,
+            });
+            
+            if (result.error) {
+                toast.error(result.error.message || "Invalid email or password");
+                return;
+            }
+            
+            toast.success("Welcome back!");
+            router.push("/");
+            router.refresh();
+        } catch {
+            toast.error("Something went wrong. Please try again.");
         } finally {
             setIsSubmitting(false);
         }
     };
 
     return (
-        <div className={cn("flex flex-col gap-6", className)} {...props}>
+        <div className="flex flex-col gap-6">
             <Form {...form}>
                 <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
                     <div className="flex flex-col items-center gap-2 text-center">

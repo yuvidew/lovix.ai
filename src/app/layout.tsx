@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Poppins } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "../components/provider/theme-provider";
+import { TRPCProvider, TRPCReactProvider } from "@/trpc/client";
+import { Toaster } from "@/components/ui/sonner";
 
 const poppins = Poppins({
   variable: "--font-poppins",
@@ -45,7 +47,10 @@ export default function RootLayout({
             enableSystem
             disableTransitionOnChange
           >
+          <TRPCReactProvider>
             {children}
+            <Toaster richColors position="top-center" />
+          </TRPCReactProvider>
           </ThemeProvider>
       </body>
     </html>
