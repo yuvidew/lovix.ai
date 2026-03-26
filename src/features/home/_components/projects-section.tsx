@@ -9,6 +9,7 @@ import {
     type LucideIcon,
 } from "lucide-react";
 import { ProjectCard } from "./project-card";
+import { useRouter } from "next/navigation";
 
 
 
@@ -60,6 +61,7 @@ const projectHistory: {
     ];
 
 export const ProjectsSection = () => {
+    const navigation = useRouter()
     return (
         <section className="border-t bg-muted/30 px-4 py-12">
             <div className="mx-auto max-w-7xl">
@@ -70,7 +72,7 @@ export const ProjectsSection = () => {
                             Recent websites and apps you&apos;ve built
                         </p>
                     </div>
-                    <Button variant="outline" size="sm">
+                    <Button variant="outline" size="sm" onClick={() => navigation.push("/projects")}>
                         View All
                     </Button>
                 </div>
