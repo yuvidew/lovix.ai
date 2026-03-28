@@ -1,23 +1,29 @@
 import 'server-only'; // <-- ensure this file cannot be imported from the client
- 
-import { createTRPCOptionsProxy } from '@trpc/tanstack-react-query';
+
+import {
+  createTRPCOptionsProxy,
+  TRPCInfiniteQueryOptions,
+  TRPCQueryOptions,
+  type ResolverDef,
+} from '@trpc/tanstack-react-query';
 import { createTRPCClient, httpLink } from '@trpc/client';
 import { cache } from 'react';
 import { createTRPCContext } from './init';
 import { makeQueryClient } from './query-client';
 import { appRouter } from './routers/_app';
 import type { AppRouter } from './routers/_app';
- 
+import { dehydrate, HydrationBoundary } from '@tanstack/react-query';
+
 // IMPORTANT: Create a stable getter for the query client that
 //            will return the same client during the same request.
 export const getQueryClient = cache(makeQueryClient);
- 
+
 export const trpc = createTRPCOptionsProxy({
   ctx: createTRPCContext,
   router: appRouter,
   queryClient: getQueryClient,
 });
- 
+
 // If your router is on a separate server, pass a client:
 createTRPCOptionsProxy<AppRouter>({
   client: createTRPCClient<AppRouter>({
@@ -25,3 +31,36 @@ createTRPCOptionsProxy<AppRouter>({
   }),
   queryClient: getQueryClient,
 });
+
+type TRPCQueryOptionsResult = ReturnType<TRPCQueryOptions<ResolverDef>>;
+type TRPCInfiniteQueryOptionsResult = ReturnType<
+  TRPCInfiniteQueryOptions<ResolverDef>
+>;
+type TRPCPrefetchOptions =
+  | TRPCQueryOptionsResult
+  | TRPCInfiniteQueryOptionsResult;
+
+const isInfiniteQueryOptions = (
+  options: TRPCPrefetchOptions,
+): options is TRPCInfiniteQueryOptionsResult => {
+  const key = options.queryKey[1];
+  return !!key && !Array.isArray(key) && key.type === 'infinite';
+};
+
+export function prefetch(queryOptions: TRPCPrefetchOptions) {
+  const queryClient = getQueryClient();
+  if (isInfiniteQueryOptions(queryOptions)) {
+    void queryClient.prefetchInfiniteQuery(queryOptions);
+  } else {
+    void queryClient.prefetchQuery(queryOptions);
+  }
+}
+
+export function HydrateClient(props: { children: React.ReactNode }) {
+    const queryClient = getQueryClient();
+    return (
+        <HydrationBoundary state={dehydrate(queryClient)}>
+            {props.children}
+        </HydrationBoundary>
+    );
+}

@@ -1,4 +1,7 @@
-export { ProjectView } from "./projects-view";
+
+export { ProjectsContent } from "./projects-content";
+export { ProjectsLoading } from "./projects-loading";
+export { ProjectsError } from "./projects-error";
 export { ProjectSearch } from "./project-search";
 export { ProjectFilters, type ProjectType, type SortOption, type ViewMode } from "./project-filters";
 export { ProjectCard, type Project } from "./project-card";

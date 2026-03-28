@@ -11,7 +11,9 @@ import {
     Smartphone,
     PenTool,
     Monitor,
+    Loader2,
 } from "lucide-react";
+import { useStartChat } from "../hooks/use-home";
 
 const suggestions = [
     { icon: ListTodo, label: "Build Todo List", prompt: "Help me build a fully functional todo list app with features like adding, editing, deleting tasks, marking as complete, filtering by status, drag and drop reordering, and local storage persistence" },
@@ -24,13 +26,12 @@ const suggestions = [
 
 export const ChatSection = () => {
     const [message, setMessage] = useState("");
+    const {mutate: onStartChat, isPending, isError, error} = useStartChat();
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-        if (message.trim()) {
-            // Handle chat submission
-            console.log("Sending message:", message);
-            setMessage("");
+        if (message.trim() && !isPending) {
+            onStartChat({ message: message.trim() });
         }
     };
 
@@ -58,6 +59,7 @@ export const ChatSection = () => {
                             onChange={(e) => setMessage(e.target.value)}
                             placeholder="Ask me anything..."
                             className="min-h-40 resize-none border-0 pr-14 focus-visible:ring-0"
+                            disabled={isPending}
                             onKeyDown={(e) => {
                                 if (e.key === "Enter" && !e.shiftKey) {
                                     e.preventDefault();
@@ -69,11 +71,20 @@ export const ChatSection = () => {
                             type="submit"
                             size="icon"
                             className="absolute bottom-3 right-3"
-                            disabled={!message.trim()}
+                            disabled={!message.trim() || isPending}
                         >
-                            <SendHorizontal className="h-4 w-4" />
+                            {isPending ? (
+                                <Loader2 className="h-4 w-4 animate-spin" />
+                            ) : (
+                                <SendHorizontal className="h-4 w-4" />
+                            )}
                         </Button>
                     </div>
+                    {isError && (
+                        <p className="mt-2 text-sm text-destructive">
+                            {error?.message || 'Failed to start chat. Please try again.'}
+                        </p>
+                    )}
                 </form>
 
                 {/* Suggestions */}
@@ -88,6 +99,7 @@ export const ChatSection = () => {
                                 variant="outline"
                                 size="sm"
                                 className="gap-2"
+                                disabled={isPending}
                                 onClick={() => handleSuggestionClick(suggestion.prompt)}
                             >
                                 <suggestion.icon className="h-4 w-4" />

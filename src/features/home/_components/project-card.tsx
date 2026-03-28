@@ -4,27 +4,43 @@ import {
     Clock,
     ExternalLink,
     MoreHorizontal,
+    FolderCode,
     type LucideIcon,
 } from "lucide-react";
+import { useRouter } from "next/navigation";
 
 interface ProjectCardProps {
-    id: number;
+    id: string;
     title: string;
-    description: string;
-    type: string;
-    icon: LucideIcon;
-    createdAt: string;
+    description?: string | null;
+    type?: string;
+    icon?: LucideIcon;
+    createdAt: Date | string;
     href: string;
 }
 
-export const ProjectCard = ({ id, title, description, type, icon: Icon, createdAt, href }: ProjectCardProps) => {
+export const ProjectCard = ({ id, title, description, type = "Project", icon: Icon = FolderCode, createdAt, href }: ProjectCardProps) => {
+    const router = useRouter();
+    
+    const formatDate = (date: Date | string) => {
+        const d = new Date(date);
+        const now = new Date();
+        const diffMs = now.getTime() - d.getTime();
+        const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
+        const diffDays = Math.floor(diffHours / 24);
+        
+        if (diffHours < 1) return 'Just now';
+        if (diffHours < 24) return `${diffHours} hour${diffHours > 1 ? 's' : ''} ago`;
+        if (diffDays === 1) return 'Yesterday';
+        if (diffDays < 7) return `${diffDays} days ago`;
+        return d.toLocaleDateString();
+    };
+    
     return (
         <Card
-            key ={id}
+            key={id}
             className="group cursor-pointer transition-all hover:shadow-md hover:ring-2 hover:ring-primary/20"
-            onClick={() => {
-                window.location.href = href;
-            }}
+            onClick={() => router.push(href)}
         >
             <CardHeader className="p-4">
                 <div className="flex items-start justify-between">
@@ -70,7 +86,7 @@ export const ProjectCard = ({ id, title, description, type, icon: Icon, createdA
                     </span>
                     <span className="flex items-center gap-1 text-xs text-muted-foreground">
                         <Clock className="h-3 w-3" />
-                        {createdAt}
+                        {formatDate(createdAt)}
                     </span>
                 </div>
             </CardHeader>

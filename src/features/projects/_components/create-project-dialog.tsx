@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState } from "react";
-import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import {
     Dialog,
@@ -12,6 +11,7 @@ import {
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { Sparkles, SendHorizontal, Loader2 } from "lucide-react";
+import { useStartChat } from "@/features/home/hooks/use-home";
 
 interface CreateProjectDialogProps {
     open: boolean;
@@ -19,32 +19,18 @@ interface CreateProjectDialogProps {
 }
 
 export const CreateProjectDialog = ({ open, onOpenChange }: CreateProjectDialogProps) => {
-    const router = useRouter();
     const [prompt, setPrompt] = useState("");
-    const [isCreating, setIsCreating] = useState(false);
+    const {mutate: onStartChat, isPending, isError, error} = useStartChat();
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!prompt.trim() || isCreating) return;
-
-        setIsCreating(true);
-
-        // Simulate project creation - in real app, this would be an API call
-        // that creates the project and returns the project ID
-        await new Promise((resolve) => setTimeout(resolve, 1500));
-
-        // Generate a random project ID (in real app, this comes from the backend)
-        const newProjectId = Date.now().toString();
-
-        // Store the initial prompt in sessionStorage so the project page can access it
-        sessionStorage.setItem(`project_${newProjectId}_prompt`, prompt);
-
-        // Close dialog and redirect to project page
-        onOpenChange(false);
-        setPrompt("");
-        setIsCreating(false);
-        
-        router.push(`/projects/${newProjectId}`);
+        if (!prompt.trim()) return;
+        onStartChat({ message: prompt.trim() }, {
+                onSuccess: () => {
+                    setPrompt("");
+                    onOpenChange(false);
+                }
+        });
     };
 
     const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -56,15 +42,13 @@ export const CreateProjectDialog = ({ open, onOpenChange }: CreateProjectDialogP
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="sm:max-w-lg">
+            <DialogContent >
                 <DialogHeader>
-                    <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
-                        <Sparkles className="h-6 w-6 text-primary" />
-                    </div>
-                    <DialogTitle className="text-center text-xl">
+                    
+                    <DialogTitle className="text-left text-xl">
                         Create a New Project
                     </DialogTitle>
-                    <DialogDescription className="text-center">
+                    <DialogDescription className="text-left">
                         Describe what you want to build and AI will generate it for you
                     </DialogDescription>
                 </DialogHeader>
@@ -77,16 +61,16 @@ export const CreateProjectDialog = ({ open, onOpenChange }: CreateProjectDialogP
                             onKeyDown={handleKeyDown}
                             placeholder="e.g., Build a modern e-commerce dashboard with analytics, product management, and order tracking..."
                             className="min-h-32 resize-none pr-12"
-                            disabled={isCreating}
+                            disabled={isPending}
                             autoFocus
                         />
                         <Button
                             type="submit"
                             size="icon"
                             className="absolute bottom-2 right-2"
-                            disabled={!prompt.trim() || isCreating}
+                            disabled={!prompt.trim() || isPending}
                         >
-                            {isCreating ? (
+                            {isPending ? (
                                 <Loader2 className="h-4 w-4 animate-spin" />
                             ) : (
                                 <SendHorizontal className="h-4 w-4" />
@@ -94,7 +78,13 @@ export const CreateProjectDialog = ({ open, onOpenChange }: CreateProjectDialogP
                         </Button>
                     </div>
 
-                    {isCreating && (
+                    {isError && (
+                        <p className="mt-2 text-sm text-destructive">
+                            {error?.message || 'Failed to start chat. Please try again.'}
+                        </p>
+                    )}
+
+                    {isPending && (
                         <p className="mt-3 text-center text-sm text-muted-foreground">
                             Creating your project...
                         </p>
@@ -127,7 +117,7 @@ export const CreateProjectDialog = ({ open, onOpenChange }: CreateProjectDialogP
                                 size="sm"
                                 className="text-xs"
                                 onClick={() => setPrompt(suggestion.prompt)}
-                                disabled={isCreating}
+                                disabled={isPending}
                             >
                                 {suggestion.label}
                             </Button>

@@ -66,3 +66,28 @@ export type Verification = Prisma.VerificationModel
  * 
  */
 export type Project = Prisma.ProjectModel
+/**
+ * Model Conversation
+ * 
+ */
+export type Conversation = Prisma.ConversationModel
+/**
+ * Model Message
+ * 
+ */
+export type Message = Prisma.MessageModel
+/**
+ * Model CodeBlock
+ * 
+ */
+export type CodeBlock = Prisma.CodeBlockModel
+/**
+ * Model CodeFile
+ * 
+ */
+export type CodeFile = Prisma.CodeFileModel
+/**
+ * Model CodeFileVersion
+ * 
+ */
+export type CodeFileVersion = Prisma.CodeFileVersionModel

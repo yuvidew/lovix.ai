@@ -1,28 +1,27 @@
 "use client";
 
-import React from "react";
 import { Input } from "@/components/ui/input";
 import { Search } from "lucide-react";
+import { useProjectsParams } from "../hooks/use-projects-params";
+import { useProjectSearch } from "../hooks/use-project-search";
 
-interface ProjectSearchProps {
-    value: string;
-    onChange: (value: string) => void;
-    placeholder?: string;
-}
 
-export const ProjectSearch = ({
-    value,
-    onChange,
-    placeholder = "Search projects...",
-}: ProjectSearchProps) => {
+
+export const ProjectSearch = () => {
+    const [params, setParams] = useProjectsParams();
+
+    const {searchValue , onSearchChange} = useProjectSearch({
+        params,
+        setParams
+    })
     return (
         <div className="relative w-full max-w-sm">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
                 type="text"
-                placeholder={placeholder}
-                value={value}
-                onChange={(e) => onChange(e.target.value)}
+                placeholder={"Search projects..."}
+                value={searchValue}
+                onChange={(e) => onSearchChange(e.target.value)}
                 className="pl-9"
             />
         </div>
