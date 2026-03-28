@@ -1,28 +1,18 @@
 "use client";
 
-import React from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuSeparator,
-    DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import {
     Clock,
     ExternalLink,
-    MoreHorizontal,
-    Pencil,
-    Copy,
-    Trash2,
     type LucideIcon,
+    Trash2Icon,
 } from "lucide-react";
 import type { ViewMode } from "./project-filters";
+import { useAlertDialog } from "../hooks/use-alert-dialog";
 
 export interface Project {
-    id: number;
+    id: string | number;
     title: string;
     description: string;
     type: string;
@@ -35,26 +25,22 @@ interface ProjectCardProps {
     project: Project;
     viewMode: ViewMode;
     onOpen?: (project: Project) => void;
-    onEdit?: (project: Project) => void;
-    onDuplicate?: (project: Project) => void;
-    onDelete?: (project: Project) => void;
 }
 
 export const ProjectCard = ({
     project,
     viewMode,
     onOpen,
-    onEdit,
-    onDuplicate,
-    onDelete,
 }: ProjectCardProps) => {
+    const {onOpenChange} = useAlertDialog();
+
     if (viewMode === "list") {
         return (
             <Card
-                className="group cursor-pointer transition-all hover:shadow-md hover:ring-2 hover:ring-primary/20"
+                className="group cursor-pointer transition-all hover:shadow-md hover:ring-2 hover:ring-primary/20 p-4"
                 onClick={() => onOpen?.(project)}
             >
-                <div className="flex items-center gap-4 p-4">
+                <div className="flex items-center gap-4 ">
                     <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary/10">
                         <project.icon className="h-6 w-6 text-primary" />
                     </div>
@@ -85,35 +71,22 @@ export const ProjectCard = ({
                         >
                             <ExternalLink className="h-4 w-4" />
                         </Button>
-                        <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                                <Button
-                                    variant="ghost"
-                                    size="icon-xs"
-                                    onClick={(e) => e.stopPropagation()}
-                                >
-                                    <MoreHorizontal className="h-4 w-4" />
-                                </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                                <DropdownMenuItem onClick={() => onEdit?.(project)}>
-                                    <Pencil className="mr-2 h-4 w-4" />
-                                    Edit
-                                </DropdownMenuItem>
-                                <DropdownMenuItem onClick={() => onDuplicate?.(project)}>
-                                    <Copy className="mr-2 h-4 w-4" />
-                                    Duplicate
-                                </DropdownMenuItem>
-                                <DropdownMenuSeparator />
-                                <DropdownMenuItem
-                                    onClick={() => onDelete?.(project)}
-                                    className="text-destructive focus:text-destructive"
-                                >
-                                    <Trash2 className="mr-2 h-4 w-4" />
-                                    Delete
-                                </DropdownMenuItem>
-                            </DropdownMenuContent>
-                        </DropdownMenu>
+                        <Button 
+                            variant="destructive"
+                            size="icon"
+                            className="opacity-0 transition-opacity group-hover:opacity-100"
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                onOpenChange(true, {
+                                    projectId: String(project.id),
+                                    projectTitle: project.title,
+                                });
+                            }}
+                        >
+
+                            <Trash2Icon/>
+                        </Button>
+
                     </div>
                 </div>
             </Card>
@@ -122,7 +95,7 @@ export const ProjectCard = ({
 
     return (
         <Card
-            className="group cursor-pointer transition-all hover:shadow-md hover:ring-2 hover:ring-primary/20"
+            className="group cursor-pointer transition-all hover:shadow-md hover:ring-2 hover:ring-primary/20 py-0"
             onClick={() => onOpen?.(project)}
         >
             <CardHeader className="p-4">
@@ -133,8 +106,7 @@ export const ProjectCard = ({
                     <div className="flex gap-1">
                         <Button
                             variant="ghost"
-                            size="icon-xs"
-                            className="opacity-0 transition-opacity group-hover:opacity-100"
+                            size="icon"
                             onClick={(e) => {
                                 e.stopPropagation();
                                 window.open(project.href, "_blank");
@@ -142,36 +114,19 @@ export const ProjectCard = ({
                         >
                             <ExternalLink className="h-3 w-3" />
                         </Button>
-                        <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                                <Button
-                                    variant="ghost"
-                                    size="icon-xs"
-                                    className="opacity-0 transition-opacity group-hover:opacity-100"
-                                    onClick={(e) => e.stopPropagation()}
-                                >
-                                    <MoreHorizontal className="h-4 w-4" />
-                                </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                                <DropdownMenuItem onClick={() => onEdit?.(project)}>
-                                    <Pencil className="mr-2 h-4 w-4" />
-                                    Edit
-                                </DropdownMenuItem>
-                                <DropdownMenuItem onClick={() => onDuplicate?.(project)}>
-                                    <Copy className="mr-2 h-4 w-4" />
-                                    Duplicate
-                                </DropdownMenuItem>
-                                <DropdownMenuSeparator />
-                                <DropdownMenuItem
-                                    onClick={() => onDelete?.(project)}
-                                    className="text-destructive focus:text-destructive"
-                                >
-                                    <Trash2 className="mr-2 h-4 w-4" />
-                                    Delete
-                                </DropdownMenuItem>
-                            </DropdownMenuContent>
-                        </DropdownMenu>
+                        <Button 
+                            variant="destructive"
+                            size="icon"
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                onOpenChange(true, {
+                                    projectId: String(project.id),
+                                    projectTitle: project.title,
+                                });
+                            }}
+                        >
+                            <Trash2Icon/>
+                        </Button>
                     </div>
                 </div>
                 <div className="mt-3 space-y-1">

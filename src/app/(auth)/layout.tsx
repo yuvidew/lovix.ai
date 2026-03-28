@@ -1,12 +1,15 @@
+import { requireUnAuth } from '@/lib/auth-utils';
 import React from 'react'
 
 interface AuthLayoutProps {
   children: React.ReactNode;
 }
 
-const AuthLayout = ({ children }: AuthLayoutProps) => {
+const AuthLayout = async ({ children }: AuthLayoutProps) => {
+
+  await requireUnAuth();
   return (
-     <main className="flex min-h-svh flex-col items-center justify-center gap-6 bg-background p-6 md:p-10">
+    <main className="flex min-h-svh flex-col items-center justify-center gap-6 bg-background p-6 md:p-10">
       <div className="w-full max-w-sm">
         {children}
       </div>

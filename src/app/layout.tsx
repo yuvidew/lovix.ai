@@ -4,6 +4,7 @@ import "./globals.css";
 import { ThemeProvider } from "../components/provider/theme-provider";
 import { TRPCProvider, TRPCReactProvider } from "@/trpc/client";
 import { Toaster } from "@/components/ui/sonner";
+import { NuqsAdapter } from "nuqs/adapters/next/app";
 
 const poppins = Poppins({
   variable: "--font-poppins",
@@ -48,7 +49,9 @@ export default function RootLayout({
             disableTransitionOnChange
           >
           <TRPCReactProvider>
-            {children}
+            <NuqsAdapter>
+              {children}
+            </NuqsAdapter>
             <Toaster richColors position="top-center" />
           </TRPCReactProvider>
           </ThemeProvider>

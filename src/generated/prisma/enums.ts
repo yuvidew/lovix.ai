@@ -9,7 +9,24 @@
 * 🟢 You can import this file directly.
 */
 
+export const ProjectType = {
+  WebApp: 'WebApp',
+  Dashboard: 'Dashboard',
+  LandingPage: 'LandingPage',
+  Ecommerce: 'Ecommerce',
+  CMS: 'CMS',
+  Mobile: 'Mobile',
+  API: 'API',
+  Other: 'Other'
+} as const
+
+export type ProjectType = (typeof ProjectType)[keyof typeof ProjectType]
 
 
-// This file is empty because there are no enums in the schema.
-export {}
+export const MessageRole = {
+  user: 'user',
+  assistant: 'assistant',
+  system: 'system'
+} as const
+
+export type MessageRole = (typeof MessageRole)[keyof typeof MessageRole]

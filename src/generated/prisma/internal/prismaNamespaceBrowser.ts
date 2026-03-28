@@ -55,7 +55,12 @@ export const ModelName = {
   Session: 'Session',
   Account: 'Account',
   Verification: 'Verification',
-  Project: 'Project'
+  Project: 'Project',
+  Conversation: 'Conversation',
+  Message: 'Message',
+  CodeBlock: 'CodeBlock',
+  CodeFile: 'CodeFile',
+  CodeFileVersion: 'CodeFileVersion'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -136,12 +141,73 @@ export const ProjectScalarFieldEnum = {
   id: 'id',
   name: 'name',
   description: 'description',
+  type: 'type',
+  icon: 'icon',
   userId: 'userId',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
 
 export type ProjectScalarFieldEnum = (typeof ProjectScalarFieldEnum)[keyof typeof ProjectScalarFieldEnum]
+
+
+export const ConversationScalarFieldEnum = {
+  id: 'id',
+  title: 'title',
+  projectId: 'projectId',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ConversationScalarFieldEnum = (typeof ConversationScalarFieldEnum)[keyof typeof ConversationScalarFieldEnum]
+
+
+export const MessageScalarFieldEnum = {
+  id: 'id',
+  role: 'role',
+  content: 'content',
+  conversationId: 'conversationId',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type MessageScalarFieldEnum = (typeof MessageScalarFieldEnum)[keyof typeof MessageScalarFieldEnum]
+
+
+export const CodeBlockScalarFieldEnum = {
+  id: 'id',
+  language: 'language',
+  code: 'code',
+  messageId: 'messageId',
+  createdAt: 'createdAt'
+} as const
+
+export type CodeBlockScalarFieldEnum = (typeof CodeBlockScalarFieldEnum)[keyof typeof CodeBlockScalarFieldEnum]
+
+
+export const CodeFileScalarFieldEnum = {
+  id: 'id',
+  filename: 'filename',
+  path: 'path',
+  content: 'content',
+  language: 'language',
+  projectId: 'projectId',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type CodeFileScalarFieldEnum = (typeof CodeFileScalarFieldEnum)[keyof typeof CodeFileScalarFieldEnum]
+
+
+export const CodeFileVersionScalarFieldEnum = {
+  id: 'id',
+  content: 'content',
+  version: 'version',
+  codeFileId: 'codeFileId',
+  createdAt: 'createdAt'
+} as const
+
+export type CodeFileVersionScalarFieldEnum = (typeof CodeFileVersionScalarFieldEnum)[keyof typeof CodeFileVersionScalarFieldEnum]
 
 
 export const SortOrder = {
