@@ -1,12 +1,12 @@
 "use client";
 
-import React, { useState } from "react";
+import  { useState, useRef, useEffect, useCallback } from "react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PreviewHeader, type PreviewTab } from "./preview-header";
 import { type ScreenSize, getScreenWidth } from "./screen-size-toggle";
-import { Copy, Check, FileCode, FileJson, FileType } from "lucide-react";
+import { Copy, Check, FileCode, AppWindowIcon } from "lucide-react";
 
 interface PreviewPanelProps {
     projectId: string;
@@ -14,77 +14,135 @@ interface PreviewPanelProps {
     isPublished?: boolean;
     onPublish?: () => void;
     onUnpublish?: () => void;
+    generatedCode: string | null;
+    isStreaming?: boolean;
+    projectName: string;
+    isChatOpen: boolean;
+    onToggleChat: () => void;
 }
-
-// Sample code for demonstration
-const sampleCode = {
-    tsx: `import React from 'react';
-
-export default function HomePage() {
-  return (
-    <div className="min-h-screen bg-background">
-      <header className="border-b">
-        <nav className="container mx-auto px-4 py-4">
-          <h1 className="text-2xl font-bold">My Website</h1>
-        </nav>
-      </header>
-      
-      <main className="container mx-auto px-4 py-8">
-        <h2 className="text-4xl font-bold mb-4">
-          Welcome to My Website
-        </h2>
-        <p className="text-muted-foreground">
-          This is a sample landing page built with AI.
-        </p>
-      </main>
-    </div>
-  );
-}`,
-    css: `.container {
-  max-width: 1200px;
-  margin: 0 auto;
-}
-
-.hero {
-  padding: 4rem 0;
-  text-align: center;
-}
-
-.hero h1 {
-  font-size: 3rem;
-  font-weight: bold;
-  margin-bottom: 1rem;
-}`,
-    json: `{
-  "name": "my-website",
-  "version": "1.0.0",
-  "dependencies": {
-    "react": "^18.0.0",
-    "next": "^14.0.0",
-    "tailwindcss": "^3.0.0"
-  }
-}`,
-};
-
-type CodeTab = "tsx" | "css" | "json";
 
 export const PreviewPanel = ({
-    projectId: _projectId,
     projectUrl,
     isPublished,
     onPublish,
     onUnpublish,
+    generatedCode,
+    projectName,
+    isChatOpen,
+    onToggleChat,
 }: PreviewPanelProps) => {
     const [activeTab, setActiveTab] = useState<PreviewTab>("preview");
     const [screenSize, setScreenSize] = useState<ScreenSize>("desktop");
-    const [activeCodeTab, setActiveCodeTab] = useState<CodeTab>("tsx");
     const [copied, setCopied] = useState(false);
 
-    const handleCopyCode = () => {
-        navigator.clipboard.writeText(sampleCode[activeCodeTab]);
-        setCopied(true);
-        setTimeout(() => setCopied(false), 2000);
-    };
+    const handleCopyCode = useCallback(() => {
+        if (generatedCode) {
+            navigator.clipboard.writeText(generatedCode);
+            setCopied(true);
+            setTimeout(() => setCopied(false), 2000);
+        }
+    }, [generatedCode]);
+
+    const iframeRef = useRef<HTMLIFrameElement>(null);
+    const iframeReadyRef = useRef(false);
+
+    // The iframe shell: loads Tailwind once, listens for postMessage to update body
+    const iframeShell = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script src="https://cdn.tailwindcss.com"><\/script>
+  <style>
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; }
+    .preview-loading { display: flex; align-items: center; justify-content: center; min-height: 100vh; color: #9ca3af; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <div class="preview-loading">Waiting for content...</div>
+  <script>
+    // Intercept all link clicks to prevent navigating away from preview
+    function interceptLinks() {
+      document.addEventListener('click', function(e) {
+        var link = e.target.closest('a');
+        if (link) {
+          var href = link.getAttribute('href');
+          // Allow # anchors and javascript: and data-page (client-side routing)
+          if (!href || href === '#' || href.startsWith('#') || href.startsWith('javascript:')) {
+            return; // Let these through naturally
+          }
+          // Block all real URL navigation (http, https, /, relative paths)
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      }, true);
+
+      // Intercept form submissions
+      document.addEventListener('submit', function(e) {
+        var form = e.target;
+        var action = form.getAttribute('action');
+        // Block forms that would navigate to a real URL
+        if (action && action !== '#' && !action.startsWith('javascript:')) {
+          e.preventDefault();
+        }
+      }, true);
+    }
+
+    function setupContent() {
+      interceptLinks();
+    }
+
+    window.addEventListener('message', function(e) {
+      if (e.data && e.data.type === 'update-body') {
+        document.body.innerHTML = e.data.html;
+        // Re-run inline scripts after updating body
+        document.body.querySelectorAll('script').forEach(function(oldScript) {
+          var newScript = document.createElement('script');
+          if (oldScript.src) {
+            newScript.src = oldScript.src;
+          } else {
+            newScript.textContent = oldScript.textContent;
+          }
+          oldScript.parentNode.replaceChild(newScript, oldScript);
+        });
+        // Re-apply link interception after content update
+        setupContent();
+      }
+    });
+
+    setupContent();
+    // Signal that iframe is ready
+    window.parent.postMessage({ type: 'iframe-ready' }, '*');
+  <\/script>
+</body>
+</html>`;
+
+    // Listen for iframe ready signal
+    useEffect(() => {
+        const handleMessage = (e: MessageEvent) => {
+            if (e.data?.type === "iframe-ready") {
+                iframeReadyRef.current = true;
+                // If we already have code, send it immediately
+                if (generatedCode) {
+                    iframeRef.current?.contentWindow?.postMessage(
+                        { type: "update-body", html: generatedCode },
+                        "*"
+                    );
+                }
+            }
+        };
+        window.addEventListener("message", handleMessage);
+        return () => window.removeEventListener("message", handleMessage);
+    }, [generatedCode]);
+
+    // Send code updates to iframe via postMessage (no reload, no flicker)
+    useEffect(() => {
+        if (!generatedCode || !iframeReadyRef.current) return;
+        iframeRef.current?.contentWindow?.postMessage(
+            { type: "update-body", html: generatedCode },
+            "*"
+        );
+    }, [generatedCode]);
 
     return (
         <div className="flex h-full flex-col">
@@ -98,69 +156,59 @@ export const PreviewPanel = ({
                 isPublished={isPublished}
                 onPublish={onPublish}
                 onUnpublish={onUnpublish}
+                projectName={projectName}
+                isChatOpen={isChatOpen}
+                onToggleChat={onToggleChat}
             />
 
             {/* Content */}
-            <div className="flex-1 overflow-hidden bg-muted/30">
+            <div className="flex-1 overflow-hidden ">
                 {activeTab === "preview" ? (
                     <div className="flex h-full items-center justify-center p-4">
                         <div
-                            className="h-full overflow-hidden rounded-lg border bg-white shadow-lg transition-all duration-300"
+                            className="h-full overflow-hidden rounded-lg border  shadow-lg transition-all duration-300"
                             style={{
                                 width: getScreenWidth(screenSize),
                                 maxWidth: "100%",
                             }}
                         >
-                            {/* Preview iframe - in real app, this would load the actual preview */}
                             <div className="flex h-full flex-col">
-                                {/* Fake browser chrome */}
-                                <div className="flex items-center gap-2 border-b bg-muted/50 px-3 py-2">
-                                    <div className="flex gap-1.5">
-                                        <div className="h-3 w-3 rounded-full bg-red-500" />
-                                        <div className="h-3 w-3 rounded-full bg-yellow-500" />
-                                        <div className="h-3 w-3 rounded-full bg-green-500" />
-                                    </div>
-                                    <div className="flex-1 rounded-md bg-background px-3 py-1 text-xs text-muted-foreground">
-                                        {projectUrl}
-                                    </div>
-                                </div>
                                 {/* Preview content */}
-                                <div className="flex-1 overflow-auto bg-white p-8">
-                                    <div className="space-y-4">
-                                        <div className="h-12 w-48 rounded bg-gray-200" />
-                                        <div className="h-64 rounded bg-gray-100 p-8">
-                                            <div className="h-8 w-3/4 rounded bg-gray-200" />
-                                            <div className="mt-4 h-4 w-1/2 rounded bg-gray-200" />
-                                            <div className="mt-2 h-4 w-2/3 rounded bg-gray-200" />
-                                            <div className="mt-6 h-10 w-32 rounded bg-primary/20" />
+                                <div className="flex-1 overflow-hidden ">
+                                    {generatedCode ? (
+                                        <iframe
+                                            ref={iframeRef}
+                                            srcDoc={iframeShell}
+                                            className="h-full w-full border-0"
+                                            title="Preview"
+                                            sandbox="allow-scripts"
+                                        />
+                                    ) : (
+                                        <div className="flex h-full w-full flex-col items-center justify-center gap-4 text-center ">
+                                            <div className="flex size-16 items-center justify-center rounded-2xl border-2 border-dashed border-border">
+                                                <AppWindowIcon className="size-7 text-muted-foreground" />
+                                            </div>
+                                            <div>
+                                                <p className="text-sm font-medium">No preview yet</p>
+                                                <p className="mt-1 text-xs text-muted-foreground">
+                                                    Send a prompt to generate a UI component
+                                                </p>
+                                            </div>
                                         </div>
-                                        <div className="grid grid-cols-3 gap-4">
-                                            <div className="h-32 rounded bg-gray-100" />
-                                            <div className="h-32 rounded bg-gray-100" />
-                                            <div className="h-32 rounded bg-gray-100" />
-                                        </div>
-                                    </div>
+                                    )}
                                 </div>
                             </div>
                         </div>
                     </div>
                 ) : (
                     <div className="flex h-full flex-col">
-                        {/* Code tabs */}
+                        {/* Code header */}
                         <div className="flex items-center justify-between border-b bg-background px-4 py-2">
-                            <Tabs value={activeCodeTab} onValueChange={(v) => setActiveCodeTab(v as CodeTab)}>
+                            <Tabs value="html">
                                 <TabsList className="h-8">
-                                    <TabsTrigger value="tsx" className="gap-1.5 text-xs">
+                                    <TabsTrigger value="html" className="gap-1.5 text-xs">
                                         <FileCode className="h-3 w-3" />
-                                        page.tsx
-                                    </TabsTrigger>
-                                    <TabsTrigger value="css" className="gap-1.5 text-xs">
-                                        <FileType className="h-3 w-3" />
-                                        styles.css
-                                    </TabsTrigger>
-                                    <TabsTrigger value="json" className="gap-1.5 text-xs">
-                                        <FileJson className="h-3 w-3" />
-                                        package.json
+                                        index.html
                                     </TabsTrigger>
                                 </TabsList>
                             </Tabs>
@@ -169,6 +217,7 @@ export const PreviewPanel = ({
                                 size="sm"
                                 onClick={handleCopyCode}
                                 className="gap-2"
+                                disabled={!generatedCode}
                             >
                                 {copied ? (
                                     <>
@@ -183,12 +232,12 @@ export const PreviewPanel = ({
                                 )}
                             </Button>
                         </div>
-                        
+
                         {/* Code content */}
                         <ScrollArea className="flex-1">
                             <pre className="p-4 text-sm">
                                 <code className="text-foreground">
-                                    {sampleCode[activeCodeTab]}
+                                    {generatedCode || "// No code generated yet. Start chatting to generate a website."}
                                 </code>
                             </pre>
                         </ScrollArea>
