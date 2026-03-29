@@ -8,7 +8,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { SendHorizontal, Sparkles, User, Loader2, ChevronDown, ChevronUp } from "lucide-react";
 import { useTRPC } from "@/trpc/client";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSendMessage, useSaveGeneratedCode } from "../hook/use-project-by-id";
 
 const MAX_CONTENT_LENGTH = 150;
@@ -96,6 +96,7 @@ export const EditorChat = ({
     const [streamingContent, setStreamingContent] = useState("");
     const scrollRef = useRef<HTMLDivElement>(null);
     const trpc = useTRPC();
+    const queryClient = useQueryClient();
 
     // Get project to find conversation ID if not provided
     const { data: project } = useQuery(
@@ -153,6 +154,7 @@ export const EditorChat = ({
         onStreamingChange(true);
 
         try {
+            // Stream AI response in real-time for live preview
             const response = await fetch("/api/generate", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
@@ -172,7 +174,7 @@ export const EditorChat = ({
             const decoder = new TextDecoder();
             let fullText = "";
             let lastUpdateTime = 0;
-            const UPDATE_INTERVAL = 150; // ms - throttle preview updates
+            const UPDATE_INTERVAL = 150;
 
             while (true) {
                 const { done, value } = await reader.read();
@@ -182,7 +184,6 @@ export const EditorChat = ({
                 fullText += chunk;
                 setStreamingContent(fullText);
 
-                // Throttle preview updates to avoid overwhelming the iframe
                 const now = Date.now();
                 if (now - lastUpdateTime >= UPDATE_INTERVAL) {
                     onCodeUpdate(fullText);
@@ -193,7 +194,7 @@ export const EditorChat = ({
             // Final update with complete code
             onCodeUpdate(fullText);
 
-            // Save the generated code to database
+            // Save to DB via Inngest background job (reliable, with retries)
             await saveGeneratedCode({
                 conversationId: activeConversationId,
                 projectId,

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { createTRPCRouter, protectedProcedure } from '@/trpc/init';
 import { TRPCError } from '@trpc/server';
+import { inngest } from '@/lib/inngest';
 
 export const projectsRouter = createTRPCRouter({
   // Get project by ID with latest conversation
@@ -108,7 +109,7 @@ export const projectsRouter = createTRPCRouter({
       return message;
     }),
 
-  // Save AI-generated code after streaming completes
+  // Save AI-generated code after streaming completes (dispatches to Inngest background job)
   saveGeneratedCode: protectedProcedure
     .input(z.object({
       conversationId: z.string(),
@@ -116,65 +117,20 @@ export const projectsRouter = createTRPCRouter({
       code: z.string().min(1, 'Code is required'),
     }))
     .mutation(async ({ ctx, input }) => {
-      const { db, userId } = ctx;
-      
-      // Verify the conversation belongs to user's project
-      const conversation = await db.conversation.findFirst({
-        where: {
-          id: input.conversationId,
-          project: {
-            id: input.projectId,
-            userId,
-          },
-        },
-      });
+      const { userId } = ctx;
 
-      if (!conversation) {
-        throw new TRPCError({
-          code: 'NOT_FOUND',
-          message: 'Conversation not found',
-        });
-      }
-
-      // Save the assistant message with code block
-      const message = await db.message.create({
+      // Dispatch to Inngest for reliable background save with retries
+      await inngest.send({
+        name: "app/code.save",
         data: {
-          role: 'assistant',
-          content: "Here's the generated website based on your request.",
+          code: input.code,
           conversationId: input.conversationId,
-          codeBlocks: {
-            create: {
-              language: 'html',
-              code: input.code,
-            },
-          },
-        },
-        include: {
-          codeBlocks: true,
-        },
-      });
-
-      // Upsert the code file
-      await db.codeFile.upsert({
-        where: {
-          projectId_path: {
-            projectId: input.projectId,
-            path: 'index.html',
-          },
-        },
-        create: {
-          filename: 'index.html',
-          path: 'index.html',
-          content: input.code,
-          language: 'html',
           projectId: input.projectId,
-        },
-        update: {
-          content: input.code,
+          userId,
         },
       });
 
-      return message;
+      return { conversationId: input.conversationId, status: "saving" };
     }),
 
   // Get the latest generated code for a project
