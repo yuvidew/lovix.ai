@@ -159,6 +159,97 @@ export const projectsRouter = createTRPCRouter({
       return message;
     }),
 
+  // Save AI-generated code as assistant message + code file
+  saveGeneratedCode: protectedProcedure
+    .input(z.object({
+      conversationId: z.string(),
+      projectId: z.string(),
+      content: z.string().min(1, 'Content is required'),
+      code: z.string().min(1, 'Code is required'),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const { db, userId } = ctx;
+      
+      // Verify the conversation belongs to user's project
+      const conversation = await db.conversation.findFirst({
+        where: {
+          id: input.conversationId,
+          project: {
+            id: input.projectId,
+            userId,
+          },
+        },
+      });
+
+      if (!conversation) {
+        throw new TRPCError({
+          code: 'NOT_FOUND',
+          message: 'Conversation not found',
+        });
+      }
+
+      // Create assistant message with code block, and upsert the code file
+      const [message] = await db.$transaction([
+        db.message.create({
+          data: {
+            role: 'assistant',
+            content: input.content,
+            conversationId: input.conversationId,
+            codeBlocks: {
+              create: {
+                language: 'html',
+                code: input.code,
+              },
+            },
+          },
+          include: {
+            codeBlocks: true,
+          },
+        }),
+        db.codeFile.upsert({
+          where: {
+            projectId_path: {
+              projectId: input.projectId,
+              path: 'index.html',
+            },
+          },
+          create: {
+            filename: 'index.html',
+            path: 'index.html',
+            content: input.code,
+            language: 'html',
+            projectId: input.projectId,
+          },
+          update: {
+            content: input.code,
+          },
+        }),
+      ]);
+
+      return message;
+    }),
+
+  // Get the latest generated code for a project
+  getGeneratedCode: protectedProcedure
+    .input(z.object({
+      projectId: z.string(),
+    }))
+    .query(async ({ ctx, input }) => {
+      const { db, userId } = ctx;
+      
+      const codeFile = await db.codeFile.findFirst({
+        where: {
+          projectId: input.projectId,
+          path: 'index.html',
+          project: {
+            userId,
+          },
+        },
+      });
+
+      return codeFile?.content ?? null;
+    }),
+
   // Get all user's projects
   list: protectedProcedure
     .query(async ({ ctx }) => {
