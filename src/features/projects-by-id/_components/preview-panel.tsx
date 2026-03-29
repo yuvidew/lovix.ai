@@ -61,42 +61,57 @@ export const PreviewPanel = ({
 <body>
   <div class="preview-loading">Waiting for content...</div>
   <script>
-    // Intercept all link clicks to prevent navigating away from preview
-    function interceptLinks() {
-      document.addEventListener('click', function(e) {
-        var link = e.target.closest('a');
-        if (link) {
-          var href = link.getAttribute('href');
-          // Allow # anchors and javascript: and data-page (client-side routing)
-          if (!href || href === '#' || href.startsWith('#') || href.startsWith('javascript:')) {
-            return; // Let these through naturally
-          }
-          // Block all real URL navigation (http, https, /, relative paths)
-          e.preventDefault();
-          e.stopPropagation();
-        }
-      }, true);
+    // === NAVIGATION LOCK ===
+    // Block ALL attempts to navigate the iframe away from srcDoc
 
-      // Intercept form submissions
-      document.addEventListener('submit', function(e) {
-        var form = e.target;
-        var action = form.getAttribute('action');
-        // Block forms that would navigate to a real URL
-        if (action && action !== '#' && !action.startsWith('javascript:')) {
-          e.preventDefault();
-        }
-      }, true);
-    }
+    // 1. Intercept link clicks (capture phase — fires before any other handler)
+    document.addEventListener('click', function(e) {
+      var link = e.target.closest('a');
+      if (!link) return;
+      var href = link.getAttribute('href');
+      // Allow hash anchors and javascript: (used by client-side routing)
+      if (!href || href === '#' || href.startsWith('#') || href.startsWith('javascript:')) {
+        return;
+      }
+      // If the link has data-page, this is client-side routing — allow it
+      if (link.hasAttribute('data-page')) {
+        return;
+      }
+      // Block everything else (real URLs, relative paths, etc.)
+      e.preventDefault();
+      e.stopPropagation();
+      e.stopImmediatePropagation();
+    }, true);
 
-    function setupContent() {
-      interceptLinks();
-    }
+    // 2. Intercept form submissions that would navigate
+    document.addEventListener('submit', function(e) {
+      var form = e.target;
+      var action = form.getAttribute('action');
+      if (action && action !== '#' && !action.startsWith('javascript:')) {
+        e.preventDefault();
+      }
+    }, true);
+
+    // 3. Override window.open to prevent popup/tab navigation
+    window.open = function() { return null; };
+
+    // 4. Block location changes via beforeunload
+    // (This catches window.location.href = '...', location.assign(), etc.)
+    var __contentLoaded = false;
+    window.addEventListener('beforeunload', function(e) {
+      if (__contentLoaded) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    });
 
     window.addEventListener('message', function(e) {
       if (e.data && e.data.type === 'update-body') {
+        __contentLoaded = false;
         document.body.innerHTML = e.data.html;
         // Re-run inline scripts after updating body
-        document.body.querySelectorAll('script').forEach(function(oldScript) {
+        var scripts = Array.from(document.body.querySelectorAll('script'));
+        scripts.forEach(function(oldScript) {
           var newScript = document.createElement('script');
           if (oldScript.src) {
             newScript.src = oldScript.src;
@@ -105,12 +120,10 @@ export const PreviewPanel = ({
           }
           oldScript.parentNode.replaceChild(newScript, oldScript);
         });
-        // Re-apply link interception after content update
-        setupContent();
+        __contentLoaded = true;
       }
     });
 
-    setupContent();
     // Signal that iframe is ready
     window.parent.postMessage({ type: 'iframe-ready' }, '*');
   <\/script>
@@ -181,7 +194,7 @@ export const PreviewPanel = ({
                                             srcDoc={iframeShell}
                                             className="h-full w-full border-0"
                                             title="Preview"
-                                            sandbox="allow-scripts"
+                                            sandbox="allow-scripts allow-same-origin"
                                         />
                                     ) : (
                                         <div className="flex h-full w-full flex-col items-center justify-center gap-4 text-center ">

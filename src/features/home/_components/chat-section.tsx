@@ -58,7 +58,7 @@ export const ChatSection = () => {
                             value={message}
                             onChange={(e) => setMessage(e.target.value)}
                             placeholder="Ask me anything..."
-                            className="min-h-40 resize-none border-0 pr-14 focus-visible:ring-0"
+                            className="custom-scrollbar min-h-40 max-h-60 resize-none overflow-y-auto border-0 pr-14 focus-visible:ring-0"
                             disabled={isPending}
                             onKeyDown={(e) => {
                                 if (e.key === "Enter" && !e.shiftKey) {

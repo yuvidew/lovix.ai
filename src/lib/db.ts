@@ -5,7 +5,12 @@ const globalForPrisma = global as unknown as {
     prisma: PrismaClient 
 };
 
-const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });
+// Ensure sslmode=verify-full to avoid deprecation warning
+const connectionString = process.env.DATABASE_URL?.includes('sslmode=')
+    ? process.env.DATABASE_URL
+    : `${process.env.DATABASE_URL}${process.env.DATABASE_URL?.includes('?') ? '&' : '?'}sslmode=verify-full`;
+
+const adapter = new PrismaPg({ connectionString });
 
 const prisma = globalForPrisma.prisma || new PrismaClient({ adapter });
 

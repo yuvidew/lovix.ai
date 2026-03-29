@@ -3,12 +3,78 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
-import { SendHorizontal, Sparkles, User, Loader2 } from "lucide-react";
+import { SendHorizontal, Sparkles, User, Loader2, ChevronDown, ChevronUp } from "lucide-react";
 import { useTRPC } from "@/trpc/client";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useSendMessage } from "../hook/use-project-by-id";
+import { useQuery } from "@tanstack/react-query";
+import { useSendMessage, useSaveGeneratedCode } from "../hook/use-project-by-id";
+
+const MAX_CONTENT_LENGTH = 150;
+
+const MessageContent = ({ content, role }: { content: string; role: string }) => {
+    const [isExpanded, setIsExpanded] = useState(false);
+    const [canScroll, setCanScroll] = useState(false);
+    const [isAtBottom, setIsAtBottom] = useState(false);
+    const scrollContainerRef = useRef<HTMLDivElement>(null);
+    const isLong = content.length > MAX_CONTENT_LENGTH;
+
+    useEffect(() => {
+        const el = scrollContainerRef.current;
+        if (!el || !isExpanded) return;
+
+        const checkScroll = () => {
+            const hasScroll = el.scrollHeight > el.clientHeight;
+            setCanScroll(hasScroll);
+            setIsAtBottom(el.scrollTop + el.clientHeight >= el.scrollHeight - 4);
+        };
+
+        checkScroll();
+        el.addEventListener("scroll", checkScroll);
+        return () => el.removeEventListener("scroll", checkScroll);
+    }, [isExpanded, content]);
+
+    if (!isLong) return <p className="whitespace-pre-wrap wrap-break-word">{content}</p>;
+
+    return (
+        <div className="overflow-hidden">
+            <div className="relative">
+                <div
+                    ref={scrollContainerRef}
+                    className={isExpanded ? "max-h-40 overflow-y-auto overflow-x-hidden custom-scrollbar" : ""}
+                >
+                    <p className="whitespace-pre-wrap wrap-break-word">
+                        {isExpanded ? content : `${content.slice(0, MAX_CONTENT_LENGTH)}...`}
+                    </p>
+                </div>
+                {/* Scroll fade indicator */}
+                {isExpanded && canScroll && !isAtBottom && (
+                    <div
+                        className={`pointer-events-none absolute bottom-0 left-0 right-0 h-8 bg-gradient-to-t ${
+                            role === "user" ? "from-primary" : "from-muted"
+                        } to-transparent`}
+                    />
+                )}
+            </div>
+            <button
+                type="button"
+                onClick={() => setIsExpanded(!isExpanded)}
+                className={`mt-1.5 flex items-center gap-0.5 text-xs font-medium ${
+                    role === "user" 
+                        ? "text-primary-foreground/80 hover:text-primary-foreground" 
+                        : "text-muted-foreground hover:text-foreground"
+                }`}
+            >
+                {isExpanded ? (
+                    <>Read less <ChevronUp className="h-3 w-3" /></>
+                ) : (
+                    <>Read more <ChevronDown className="h-3 w-3" /></>
+                )}
+            </button>
+        </div>
+    );
+};
 
 interface EditorChatProps {
     projectId: string;
@@ -30,7 +96,6 @@ export const EditorChat = ({
     const [streamingContent, setStreamingContent] = useState("");
     const scrollRef = useRef<HTMLDivElement>(null);
     const trpc = useTRPC();
-    const queryClient = useQueryClient();
 
     // Get project to find conversation ID if not provided
     const { data: project } = useQuery(
@@ -47,27 +112,17 @@ export const EditorChat = ({
         enabled: !!activeConversationId,
     });
 
-    const {mutateAsync: sendMessage, isPending: isSendingMessage} = useSendMessage();
-
-
-    // Save generated code mutation
-    const saveGeneratedCodeMutation = useMutation(
-        trpc.projects.saveGeneratedCode.mutationOptions({
-            onSuccess: () => {
-                queryClient.invalidateQueries({ 
-                    queryKey: trpc.projects.getMessages.queryKey({ 
-                        conversationId: activeConversationId! 
-                    }) 
-                });
-            },
-        })
-    );
+    const { mutateAsync: sendUserMessage, isPending: isSendingMessage } = useSendMessage();
+    const { mutateAsync: saveGeneratedCode } = useSaveGeneratedCode();
 
     // Auto scroll to bottom when messages change
     useEffect(() => {
-        if (scrollRef.current) {
-            scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
-        }
+        requestAnimationFrame(() => {
+            const viewport = scrollRef.current?.querySelector<HTMLDivElement>('[data-slot="scroll-area-viewport"]');
+            if (viewport) {
+                viewport.scrollTop = viewport.scrollHeight;
+            }
+        });
     }, [messages, streamingContent]);
 
     // Auto-trigger AI generation for unanswered user messages (e.g., after home chat redirect)
@@ -87,6 +142,7 @@ export const EditorChat = ({
                 generateAIResponse(lastMsg.content);
             }
         }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [messages, activeConversationId, isGenerating]);
 
     const generateAIResponse = useCallback(async (prompt: string) => {
@@ -97,7 +153,7 @@ export const EditorChat = ({
         onStreamingChange(true);
 
         try {
-            const response = await fetch("/api/chat", {
+            const response = await fetch("/api/generate", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
@@ -137,10 +193,10 @@ export const EditorChat = ({
             // Final update with complete code
             onCodeUpdate(fullText);
 
-            await saveGeneratedCodeMutation.mutateAsync({
+            // Save the generated code to database
+            await saveGeneratedCode({
                 conversationId: activeConversationId,
                 projectId,
-                content: "Here's the generated website based on your request.",
                 code: fullText,
             });
 
@@ -152,7 +208,7 @@ export const EditorChat = ({
             setIsGenerating(false);
             onStreamingChange(false);
         }
-    }, [activeConversationId, currentCode, projectId, saveGeneratedCodeMutation, onCodeUpdate, onStreamingChange]);
+    }, [activeConversationId, currentCode, projectId, saveGeneratedCode, onCodeUpdate, onStreamingChange]);
 
     const handleSubmit = useCallback(async (e: React.FormEvent) => {
         e.preventDefault();
@@ -163,17 +219,17 @@ export const EditorChat = ({
 
         try {
             // 1. Save user message
-            await sendMessage({
+            await sendUserMessage({
                 conversationId: activeConversationId,
                 content: trimmed,
             });
 
-            // 2. Generate AI response
+            // 2. Generate AI response with streaming
             await generateAIResponse(trimmed);
         } catch (error) {
             console.error("Error:", error);
         }
-    }, [message, activeConversationId, isGenerating, sendMessage, generateAIResponse]);
+    }, [message, activeConversationId, isGenerating, sendUserMessage, generateAIResponse]);
 
     return (
         <div className="flex h-full flex-col">
@@ -186,8 +242,8 @@ export const EditorChat = ({
             </div>
 
             {/* Messages */}
-            <ScrollArea className="flex-1 p-4" ref={scrollRef}>
-                <div className="space-y-4">
+            <ScrollArea className="min-h-0 flex-1" ref={scrollRef}>
+                <div className="space-y-4 p-4">
                     {isLoadingMessages ? (
                         <div className="flex items-center justify-center py-8">
                             <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
@@ -215,13 +271,13 @@ export const EditorChat = ({
                                     )}
                                 </Avatar>
                                 <div
-                                    className={`max-w-[80%] rounded-lg px-3 py-2 text-sm ${
+                                    className={`min-w-0 max-w-[80%] rounded-lg px-3 py-2 text-sm ${
                                         msg.role === "user"
                                             ? "bg-primary text-primary-foreground"
                                             : "bg-muted"
                                     }`}
                                 >
-                                    {msg.content}
+                                    <MessageContent content={msg.content} role={msg.role} />
                                 </div>
                             </div>
                         ))
@@ -260,7 +316,7 @@ export const EditorChat = ({
                         onChange={(e) => setMessage(e.target.value)}
                         placeholder="Describe what you want to build..."
                         className="min-h-20 resize-none pr-12"
-                        disabled={isGenerating}
+                        disabled={isGenerating || isSendingMessage}
                         onKeyDown={(e) => {
                             if (e.key === "Enter" && !e.shiftKey) {
                                 e.preventDefault();
@@ -272,9 +328,9 @@ export const EditorChat = ({
                         type="submit"
                         size="icon"
                         className="absolute bottom-2 right-2"
-                        disabled={!message.trim() || isGenerating}
+                        disabled={!message.trim() || isGenerating || isSendingMessage}
                     >
-                        {isGenerating ? (
+                        {isGenerating || isSendingMessage ? (
                             <Loader2 className="h-4 w-4 animate-spin" />
                         ) : (
                             <SendHorizontal className="h-4 w-4" />
