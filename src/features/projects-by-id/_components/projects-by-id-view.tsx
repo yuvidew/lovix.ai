@@ -56,7 +56,7 @@ export const ProjectsByIdView = ({ projectId }: ProjectsByIdViewProps) => {
         <div className="flex h-screen overflow-hidden bg-background">
             {/* Left Panel: Chat */}
             {isChatOpen && (
-                <div className="w-80 shrink-0 border-r lg:w-96">
+                <div className="h-full w-80 shrink-0 overflow-hidden border-r lg:w-96">
                     <EditorChat 
                         projectId={projectId}
                         currentCode={generatedCode}

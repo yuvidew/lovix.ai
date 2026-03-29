@@ -43,9 +43,10 @@ export const DeleteProjectAlert = () => {
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                     <AlertDialogCancel 
+                        disabled={isPending}
                         onClick={() => onOpenChange(false, { projectId: "", projectTitle: "" })}
                     >Cancel</AlertDialogCancel>
-                    <AlertDialogAction onClick={handleDelete}>
+                    <AlertDialogAction disabled={isPending} onClick={handleDelete}>
                         {isPending ? (
                             <>
                                 <Spinner/>

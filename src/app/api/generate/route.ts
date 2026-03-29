@@ -23,6 +23,14 @@ Rules:
 - For dashboards: make charts/data interactive, filters working, tabs switching content.
 - Ensure the design looks professional, production-ready, and FULLY FUNCTIONAL.
 
+NAVIGATION — CRITICAL SAFETY RULES:
+- NEVER use window.location.href, window.location.assign(), window.location.replace(), or any code that navigates to a different URL.
+- NEVER use <a href="/page"> or <a href="page.html"> — these will break the preview.
+- ALL navigation MUST be client-side only using JavaScript show/hide of sections.
+- For multi-page navigation, ALWAYS use the data-page pattern with href="#" as described below.
+- For step/wizard navigation, ALWAYS use the state-driven render() pattern as described below.
+- The generated code runs inside a sandboxed iframe — any real URL navigation will break it.
+
 MULTI-PAGE / NAVIGATION:
 - When the user asks for a website with multiple pages (home, about, contact, services, etc.), implement CLIENT-SIDE routing within the single HTML page.
 - Create a navigation bar with links for each page/section.
@@ -55,6 +63,54 @@ MULTI-PAGE / NAVIGATION:
 - All page sections except #home should have class="page-section hidden" initially.
 - The #home section should have class="page-section" (visible by default).
 - Each page section should have complete, realistic content — not just placeholder text.
+
+MULTI-STEP / WIZARD / QUIZ APPS — CRITICAL:
+- When the user asks for a multi-step app, quiz, survey, wizard, onboarding flow, or any step-by-step form — you MUST implement FULL working JavaScript state management and step navigation.
+- Do NOT just create static screens. Every button MUST have a working event handler.
+- CRITICAL: Implement a centralized state object at the top of your <script>:
+
+  const state = {
+    isStarted: false,
+    currentStep: 0,
+    answers: {},
+    totalSteps: 0
+  };
+
+- CRITICAL: Implement render function that conditionally shows/hides screens based on state:
+
+  function render() {
+    // Hide all screens
+    document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
+    // Show correct screen based on state
+    if (!state.isStarted) {
+      document.getElementById('welcome-screen').classList.remove('hidden');
+    } else if (state.currentStep < state.totalSteps) {
+      // Show the current question step
+      document.querySelectorAll('.step-screen').forEach(s => s.classList.add('hidden'));
+      const stepEl = document.getElementById('step-' + state.currentStep);
+      if (stepEl) stepEl.classList.remove('hidden');
+      document.getElementById('quiz-screen').classList.remove('hidden');
+      updateProgressBar();
+    } else {
+      // Show results/preview
+      document.getElementById('results-screen').classList.remove('hidden');
+    }
+  }
+
+- CRITICAL: The "Start" / "Let's Begin" / "Get Started" button MUST call a function that sets state.isStarted = true, state.currentStep = 0, and calls render().
+- CRITICAL: Next/Back buttons MUST update state.currentStep and call render().
+- CRITICAL: Implement localStorage save/restore so progress persists on reload:
+
+  function saveState() { localStorage.setItem('appState', JSON.stringify(state)); }
+  function loadState() { const s = localStorage.getItem('appState'); if (s) Object.assign(state, JSON.parse(s)); }
+
+- Call saveState() after every state change, call loadState() on page load before initial render().
+- Implement a progress bar that updates: (currentStep / totalSteps) * 100
+- Store user answers in state.answers object keyed by question id/name.
+- Wire up all form inputs (radio, checkbox, select, text) to save their value into state.answers on change.
+- On the results/preview screen, dynamically read from state.answers to display results.
+- Add validation: disable Next button if current question is unanswered (when required).
+- Add smooth transitions between steps using Tailwind transition classes.
 
 IMAGES — CRITICAL:
 - NEVER use fake, placeholder, or made-up image URLs. They will show as broken images.
@@ -94,7 +150,7 @@ export async function POST(request: Request) {
     userPrompt = `Here is the CURRENT working code of the page:\n\n${currentCode}\n\n---\n\nThe user wants the following change: ${prompt}\n\nIMPORTANT:\n- Modify the EXISTING code above to add/change the requested feature.\n- Keep ALL existing functionality intact — do not remove anything that already works.\n- Return the COMPLETE updated code (not just the diff). Include everything from the original plus the changes.\n- Ensure all JavaScript logic still works after your modifications.\n- Output ONLY the updated HTML + script code. No markdown, no explanations.`;
   } else {
     // First message: build from scratch
-    userPrompt = `Generate a fully functional, interactive web page for: ${prompt}\n\nIMPORTANT: Include complete JavaScript logic so everything works — buttons, forms, CRUD operations, state management, localStorage persistence. Not just UI — full working functionality.`;
+    userPrompt = `Generate a fully functional, interactive web page for: ${prompt}\n\nIMPORTANT:\n- Include complete JavaScript logic so everything works — buttons, forms, CRUD operations, state management, localStorage persistence.\n- NOT just UI — FULL working functionality. Every button must have a working click handler. Every form input must save its value.\n- If the app involves steps, wizards, or multi-screen flows: implement proper state-driven rendering with step navigation, progress tracking, and localStorage persistence.\n- Wire up ALL event handlers. No dead buttons. No placeholder onclick attributes.\n- Test your logic mentally: if a user clicks "Start" or "Next", does the state change and the UI update? If not, fix it.`;
   }
 
   const result = streamText({

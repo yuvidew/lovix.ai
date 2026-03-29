@@ -10,7 +10,7 @@ import {
     DialogTitle,
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
-import { Sparkles, SendHorizontal, Loader2 } from "lucide-react";
+import {  SendHorizontal, Loader2 } from "lucide-react";
 import { useStartChat } from "@/features/home/hooks/use-home";
 
 interface CreateProjectDialogProps {
@@ -42,7 +42,7 @@ export const CreateProjectDialog = ({ open, onOpenChange }: CreateProjectDialogP
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent >
+            <DialogContent className="max-h-[85vh] overflow-hidden flex flex-col">
                 <DialogHeader>
                     
                     <DialogTitle className="text-left text-xl">
@@ -53,14 +53,14 @@ export const CreateProjectDialog = ({ open, onOpenChange }: CreateProjectDialogP
                     </DialogDescription>
                 </DialogHeader>
 
-                <form onSubmit={handleSubmit} className="mt-4">
+                <form onSubmit={handleSubmit} className="mt-4 min-h-0 flex flex-col overflow-hidden">
                     <div className="relative">
                         <Textarea
                             value={prompt}
                             onChange={(e) => setPrompt(e.target.value)}
                             onKeyDown={handleKeyDown}
                             placeholder="e.g., Build a modern e-commerce dashboard with analytics, product management, and order tracking..."
-                            className="min-h-32 resize-none pr-12"
+                            className="min-h-32 max-h-[40vh] w-full resize-none overflow-y-auto pr-12 custom-scrollbar"
                             disabled={isPending}
                             autoFocus
                         />

@@ -16,7 +16,6 @@ import {
 } from "lucide-react";
 
 import { ProjectSearch } from "./project-search";
-import { ProjectFilters, type SortOption, type ViewMode } from "./project-filters";
 import { ProjectCard, type Project } from "./project-card";
 import { ProjectPagination } from "./project-pagination";
 import { CreateProjectButton } from "./create-project-button";
@@ -37,16 +36,8 @@ const typeConfig: Record<string, { label: string; icon: LucideIcon }> = {
     Other: { label: "Other", icon: FileCode },
 };
 
-// Map SortOption to API params
-const sortMapping: Record<SortOption, { sortBy: 'updatedAt' | 'createdAt' | 'name'; sortOrder: 'asc' | 'desc' }> = {
-    newest: { sortBy: 'updatedAt', sortOrder: 'desc' },
-    oldest: { sortBy: 'updatedAt', sortOrder: 'asc' },
-    'name-asc': { sortBy: 'name', sortOrder: 'asc' },
-    'name-desc': { sortBy: 'name', sortOrder: 'desc' },
-};
 
-// Type filter mapping
-type FilterType = 'all' | 'WebApp' | 'Dashboard' | 'LandingPage' | 'Ecommerce' | 'CMS' | 'Mobile' | 'API' | 'Other';
+
 
 const ITEMS_PER_PAGE = 6;
 
@@ -74,9 +65,6 @@ function formatRelativeTime(date: Date): string {
 
 export const ProjectsContent = () => {
     const router = useRouter();
-    const [selectedType, setSelectedType] = useState<FilterType>("all");
-    const [sortBy, setSortBy] = useState<SortOption>("newest");
-    const [viewMode, setViewMode] = useState<ViewMode>("grid");
 
     // Fetch projects using the hook with suspense
     // Uses deferred search to avoid suspending on every keystroke
@@ -100,13 +88,6 @@ export const ProjectsContent = () => {
     }, [data.projects]);
 
 
-    const handleTypeChange = useCallback((type: string) => {
-        setSelectedType(type as FilterType);
-    }, []);
-
-    const handleSortChange = useCallback((sort: SortOption) => {
-        setSortBy(sort);
-    }, []);
 
     const handleOpenProject = useCallback((project: Project) => {
         router.push(project.href);
@@ -137,14 +118,6 @@ export const ProjectsContent = () => {
                         <div className="flex flex-1 flex-col gap-4 sm:flex-row sm:items-center">
                             <ProjectSearch
                             />
-                            <ProjectFilters
-                                selectedType={selectedType}
-                                onTypeChange={handleTypeChange}
-                                sortBy={sortBy}
-                                onSortChange={handleSortChange}
-                                viewMode={viewMode}
-                                onViewModeChange={setViewMode}
-                            />
                         </div>
                         <CreateProjectButton />
                     </div>
@@ -152,17 +125,12 @@ export const ProjectsContent = () => {
                     {/* Projects Grid/List */}
                     {transformedProjects.length > 0 ? (
                         <div
-                            className={
-                                viewMode === "grid"
-                                    ? "grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
-                                    : "flex flex-col gap-3"
-                            }
+                            className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
                         >
                             {transformedProjects.map((project) => (
                                 <ProjectCard
                                     key={project.id}
                                     project={project}
-                                    viewMode={viewMode}
                                     onOpen={handleOpenProject}
                                 />
                             ))}

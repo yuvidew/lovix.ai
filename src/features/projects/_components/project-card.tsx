@@ -8,7 +8,6 @@ import {
     type LucideIcon,
     Trash2Icon,
 } from "lucide-react";
-import type { ViewMode } from "./project-filters";
 import { useAlertDialog } from "../hooks/use-alert-dialog";
 
 export interface Project {
@@ -23,75 +22,15 @@ export interface Project {
 
 interface ProjectCardProps {
     project: Project;
-    viewMode: ViewMode;
     onOpen?: (project: Project) => void;
 }
 
 export const ProjectCard = ({
     project,
-    viewMode,
     onOpen,
 }: ProjectCardProps) => {
     const {onOpenChange} = useAlertDialog();
 
-    if (viewMode === "list") {
-        return (
-            <Card
-                className="group cursor-pointer transition-all hover:shadow-md hover:ring-2 hover:ring-primary/20 p-4"
-                onClick={() => onOpen?.(project)}
-            >
-                <div className="flex items-center gap-4 ">
-                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary/10">
-                        <project.icon className="h-6 w-6 text-primary" />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                        <h3 className="truncate text-base font-semibold">{project.title}</h3>
-                        <p className="truncate text-sm text-muted-foreground">
-                            {project.description}
-                        </p>
-                    </div>
-                    <div className="hidden items-center gap-4 sm:flex">
-                        <span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary">
-                            {project.type}
-                        </span>
-                        <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                            <Clock className="h-3 w-3" />
-                            {project.createdAt}
-                        </span>
-                    </div>
-                    <div className="flex items-center gap-1">
-                        <Button
-                            variant="ghost"
-                            size="icon-xs"
-                            className="opacity-0 transition-opacity group-hover:opacity-100"
-                            onClick={(e) => {
-                                e.stopPropagation();
-                                window.open(project.href, "_blank");
-                            }}
-                        >
-                            <ExternalLink className="h-4 w-4" />
-                        </Button>
-                        <Button 
-                            variant="destructive"
-                            size="icon"
-                            className="opacity-0 transition-opacity group-hover:opacity-100"
-                            onClick={(e) => {
-                                e.stopPropagation();
-                                onOpenChange(true, {
-                                    projectId: String(project.id),
-                                    projectTitle: project.title,
-                                });
-                            }}
-                        >
-
-                            <Trash2Icon/>
-                        </Button>
-
-                    </div>
-                </div>
-            </Card>
-        );
-    }
 
     return (
         <Card

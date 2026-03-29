@@ -4,7 +4,7 @@ import { useParams } from "next/navigation";
 import { toast } from "sonner";
 
 
-/** Hook to send a message */
+/** Hook to send a user message */
 export const useSendMessage = () => {
     const trpc = useTRPC();
     const queryClient = useQueryClient();
@@ -14,7 +14,7 @@ export const useSendMessage = () => {
             onSuccess: (data) => {
                 queryClient.invalidateQueries({ 
                     queryKey: trpc.projects.getMessages.queryKey({ 
-                        conversationId: data.conversationId! 
+                        conversationId: data.conversationId 
                     }) 
                 });
             },
@@ -26,8 +26,8 @@ export const useSendMessage = () => {
     );
 };
 
-/** Hook to save generated code */
-export const useSaveGenerateCode = () => {
+/** Hook to save generated code after streaming completes */
+export const useSaveGeneratedCode = () => {
     const trpc = useTRPC();
     const queryClient = useQueryClient();
 
@@ -36,10 +36,13 @@ export const useSaveGenerateCode = () => {
             onSuccess: (data) => {
                 queryClient.invalidateQueries({ 
                     queryKey: trpc.projects.getMessages.queryKey({ 
-                        conversationId: data.conversationId! 
+                        conversationId: data.conversationId 
                     }) 
                 });
             },
+            onError: (error) => {
+                console.error("Error saving generated code:", error);
+            }
         })
     );
 };
