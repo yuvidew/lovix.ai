@@ -26,7 +26,7 @@ export const useSendMessage = () => {
     );
 };
 
-/** Hook to save generated code after streaming completes */
+/** Hook to save generated code via Inngest background job */
 export const useSaveGeneratedCode = () => {
     const trpc = useTRPC();
     const queryClient = useQueryClient();
@@ -34,11 +34,14 @@ export const useSaveGeneratedCode = () => {
     return useMutation(
         trpc.projects.saveGeneratedCode.mutationOptions({
             onSuccess: (data) => {
-                queryClient.invalidateQueries({ 
-                    queryKey: trpc.projects.getMessages.queryKey({ 
-                        conversationId: data.conversationId 
-                    }) 
-                });
+                // Inngest saves async, so delay the invalidation to let the DB save complete
+                setTimeout(() => {
+                    queryClient.invalidateQueries({ 
+                        queryKey: trpc.projects.getMessages.queryKey({ 
+                            conversationId: data.conversationId 
+                        }) 
+                    });
+                }, 3000);
             },
             onError: (error) => {
                 console.error("Error saving generated code:", error);
