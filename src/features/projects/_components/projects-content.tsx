@@ -149,13 +149,7 @@ export const ProjectsContent = () => {
                     {/* Pagination */}
                     {data.pagination.totalPages > 0 && (
                         <div className="mt-8">
-                            <ProjectPagination
-                                currentPage={data.pagination.page}
-                                totalPages={data.pagination.totalPages}
-                                onPageChange={() => {}}
-                                totalItems={data.pagination.totalCount}
-                                itemsPerPage={ITEMS_PER_PAGE}
-                            />
+                            <ProjectPagination/>
                         </div>
                     )}
                 </div>

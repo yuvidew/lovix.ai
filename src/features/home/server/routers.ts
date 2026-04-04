@@ -1,5 +1,7 @@
 
 import { z } from 'zod';
+import { generateText } from 'ai';
+import { mistral } from '@ai-sdk/mistral';
 import { createTRPCRouter, protectedProcedure } from '@/trpc/init';
 
 export const homeRouter = createTRPCRouter({
@@ -11,13 +13,32 @@ export const homeRouter = createTRPCRouter({
         .mutation(async ({ ctx, input }) => {
             const { db, userId } = ctx;
 
-            // Generate project name from the first message (first 50 chars)
-            const projectName = input.message.slice(0, 50) + (input.message.length > 50 ? '...' : '');
+            // Use AI to generate a title and description from the user's prompt
+            const { text } = await generateText({
+                model: mistral('mistral-small-latest'),
+                system: `You generate a short project title and a brief description based on the user's prompt.
+Respond ONLY with valid JSON in this exact format, nothing else:
+{"title": "short title here", "description": "brief one-line description here"}
+The title should be concise (max 60 chars). The description should be a single sentence (max 150 chars).`,
+                prompt: input.message,
+            });
 
-            // Create project with conversation and first message in a transaction
+            let projectName = input.message.slice(0, 50) + (input.message.length > 50 ? '...' : '');
+            let projectDescription: string | undefined;
+
+            try {
+                const parsed = JSON.parse(text);
+                if (parsed.title) projectName = parsed.title.slice(0, 60);
+                if (parsed.description) projectDescription = parsed.description.slice(0, 150);
+            } catch {
+                // Fallback to truncated message if AI response parsing fails
+            }
+
+            // Create project with conversation and first message
             const project = await db.project.create({
                 data: {
                     name: projectName,
+                    description: projectDescription,
                     userId,
                     conversations: {
                         create: {

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { createTRPCRouter, protectedProcedure } from '@/trpc/init';
 import { TRPCError } from '@trpc/server';
+import { PAGINATION } from '@/lib/config';
 
 const ProjectTypeEnum = z.enum([
     'WebApp',
@@ -24,14 +25,18 @@ export const projectsListRouter = createTRPCRouter({
             type: ProjectTypeEnum.optional(),
             sortBy: SortByEnum.default('updatedAt'),
             sortOrder: SortOrderEnum.default('desc'),
-            page: z.number().min(1).default(1),
-            limit: z.number().min(1).max(50).default(6),
+            page: z.number().default(PAGINATION.DEFAULT_PAGE),
+            pageSize: z
+                .number()
+                .min(PAGINATION.MIN_PAGE_SIZE)
+                .max(PAGINATION.MAX_PAGE_SIZE)
+                .default(PAGINATION.DEFAULT_PAGE_SIZE),
         }))
         .query(async ({ ctx, input }) => {
             const { db, userId } = ctx;
-            const { search, type, sortBy, sortOrder, page, limit } = input;
+            const { search, type, sortBy, sortOrder, page, pageSize } = input;
 
-            const skip = (page - 1) * limit;
+            const skip = (page - 1) * pageSize;
 
             // Build where clause
             const where = {
@@ -51,7 +56,7 @@ export const projectsListRouter = createTRPCRouter({
                     where,
                     orderBy: { [sortBy]: sortOrder },
                     skip,
-                    take: limit,
+                    take: pageSize,
                     include: {
                         conversations: {
                             orderBy: { createdAt: 'desc' },
@@ -68,13 +73,13 @@ export const projectsListRouter = createTRPCRouter({
                 db.project.count({ where }),
             ]);
 
-            const totalPages = Math.ceil(totalCount / limit);
+            const totalPages = Math.ceil(totalCount / pageSize);
 
             return {
                 projects,
                 pagination: {
                     page,
-                    limit,
+                    pageSize,
                     totalCount,
                     totalPages,
                     hasNextPage: page < totalPages,
