@@ -33,7 +33,7 @@ export const ProjectsByIdView = ({ projectId }: ProjectsByIdViewProps) => {
         },
     });
 
-    const projectUrl = `https://lovix.ai/preview/${projectId}`;
+    const projectUrl = `http://localhost:3000/preview/${projectId}`;
     const projectName = project?.name ?? "Loading...";
 
     const handlePublish = () => {

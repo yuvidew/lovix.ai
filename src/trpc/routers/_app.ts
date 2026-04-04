@@ -5,6 +5,7 @@ import { projectsRouter } from '@/features/projects-by-id/server/routers';
 import { projectsListRouter } from '@/features/projects/server/routers';
 import { authRouter } from './auth';
 import { userRouter } from './user';
+import { previewRouter } from './preview';
 
 export const appRouter = createTRPCRouter({
   hello: baseProcedure
@@ -23,6 +24,7 @@ export const appRouter = createTRPCRouter({
   projectsList: projectsListRouter,
   auth: authRouter,
   user: userRouter,
+  preview: previewRouter,
 });
 
 // export type definition of API

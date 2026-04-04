@@ -1,13 +1,12 @@
 "use client";
 
-import React from "react";
 import Link from "next/link";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { ScreenSizeToggle, type ScreenSize } from "./screen-size-toggle";
 import { PublishDropdown } from "./publish-dropdown";
-import { Eye, Code, ArrowLeft, PanelLeftClose, PanelLeft, Settings, Sparkles } from "lucide-react";
+import { Eye, Code, ArrowLeft, PanelLeftClose, PanelLeft, Sparkles } from "lucide-react";
 
 export type PreviewTab = "preview" | "code";
 
@@ -95,9 +94,6 @@ export const PreviewHeader = ({
             {/* Right: Actions + Publish */}
             <div className="flex items-center gap-2">
                 <ThemeToggle />
-                <Button variant="ghost" size="icon-sm">
-                    <Settings className="h-4 w-4" />
-                </Button>
                 <PublishDropdown
                     projectUrl={projectUrl}
                     isPublished={isPublished}

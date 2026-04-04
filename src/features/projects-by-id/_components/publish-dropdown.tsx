@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import  { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
     DropdownMenu,
@@ -11,7 +11,7 @@ import {
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
-import { ChevronDown, Globe, Copy, Check, ExternalLink, Settings } from "lucide-react";
+import { ChevronDown, Globe, Copy, Check, ExternalLink } from "lucide-react";
 
 interface PublishDropdownProps {
     projectUrl: string;
@@ -103,11 +103,6 @@ export const PublishDropdown = ({
                     </DropdownMenuItem>
                 )}
 
-                <DropdownMenuSeparator />
-                <DropdownMenuItem>
-                    <Settings className="mr-2 h-4 w-4" />
-                    Domain Settings
-                </DropdownMenuItem>
             </DropdownMenuContent>
         </DropdownMenu>
     );
