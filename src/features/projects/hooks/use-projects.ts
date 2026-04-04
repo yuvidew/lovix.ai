@@ -24,12 +24,11 @@ interface GetProjectsParams {
 export const useSuspenseGetProjects = () => {
     const trpc = useTRPC();
     const [params] = useProjectsParams();
-    const { pageSize, type, ...rest } = params;
+    const { type, ...rest } = params;
     return useSuspenseQuery(
         trpc.projectsList.getMany.queryOptions({
             ...rest,
             type: type === "all" ? undefined : type,
-            limit: pageSize,
         })
     );
 };
