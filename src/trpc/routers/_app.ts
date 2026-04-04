@@ -3,6 +3,7 @@ import { baseProcedure, createTRPCRouter } from '../init';
 import { homeRouter } from '@/features/home/server/routers';
 import { projectsRouter } from '@/features/projects-by-id/server/routers';
 import { projectsListRouter } from '@/features/projects/server/routers';
+import { authRouter } from './auth';
 
 export const appRouter = createTRPCRouter({
   hello: baseProcedure
@@ -19,6 +20,7 @@ export const appRouter = createTRPCRouter({
   home: homeRouter,
   projects: projectsRouter,
   projectsList: projectsListRouter,
+  auth: authRouter,
 });
 
 // export type definition of API
