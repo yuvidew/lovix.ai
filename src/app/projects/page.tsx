@@ -24,11 +24,10 @@ const ProjectPage = async ({
     const resolvedSearchParams = await searchParams;
     const projectParams = await projectsParamsLoader(resolvedSearchParams);
 
-    const { pageSize, type, ...restParams } = projectParams;
+    const { type, ...restParams } = projectParams;
     prefetchProjects({
         ...restParams,
         type: type === "all" ? undefined : type,
-        limit: pageSize,
     });
     prefetchProjectTypeCounts();
     prefetchProjectTotalCount();
