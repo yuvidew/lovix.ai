@@ -188,14 +188,14 @@ export default function SignupPage() {
                         )}
                     </Button>
 
-                    <div className="relative">
+                    <div className="relative hidden">
                         <Separator className="absolute inset-0 top-1/2" />
                         <span className="relative mx-auto block w-fit bg-background px-2 text-sm text-muted-foreground">
                             Or
                         </span>
                     </div>
 
-                    <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="hidden gap-4 sm:grid-cols-2">
                         <Button variant="outline" type="button" disabled={isSubmitting}>
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
                                 <path
