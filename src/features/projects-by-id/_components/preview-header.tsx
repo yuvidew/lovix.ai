@@ -22,6 +22,7 @@ interface PreviewHeaderProps {
     projectName: string;
     isChatOpen: boolean;
     onToggleChat: () => void;
+    hasGeneratedCode?: boolean;
 }
 
 export const PreviewHeader = ({
@@ -36,6 +37,7 @@ export const PreviewHeader = ({
     projectName,
     isChatOpen,
     onToggleChat,
+    hasGeneratedCode = false,
 }: PreviewHeaderProps) => {
     return (
         <div className="flex h-12 items-center justify-between border-b bg-background px-3">
@@ -94,12 +96,14 @@ export const PreviewHeader = ({
             {/* Right: Actions + Publish */}
             <div className="flex items-center gap-2">
                 <ThemeToggle />
-                <PublishDropdown
-                    projectUrl={projectUrl}
-                    isPublished={isPublished}
-                    onPublish={onPublish}
-                    onUnpublish={onUnpublish}
-                />
+                {hasGeneratedCode && (
+                    <PublishDropdown
+                        projectUrl={projectUrl}
+                        isPublished={isPublished}
+                        onPublish={onPublish}
+                        onUnpublish={onUnpublish}
+                    />
+                )}
             </div>
         </div>
     );

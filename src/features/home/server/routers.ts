@@ -93,4 +93,32 @@ The title should be concise (max 60 chars). The description should be a single s
 
             return projects;
         }),
+
+    // Delete a project
+    delete: protectedProcedure
+        .input(z.object({
+            projectId: z.string(),
+        }))
+        .mutation(async ({ ctx, input }) => {
+            const { db, userId } = ctx;
+
+            // Verify the project belongs to the user
+            const project = await db.project.findFirst({
+                where: {
+                    id: input.projectId,
+                    userId,
+                },
+            });
+
+            if (!project) {
+                throw new Error('Project not found');
+            }
+
+            // Delete the project (cascades to conversations, messages, codeFiles, codeBlocks)
+            await db.project.delete({
+                where: { id: input.projectId },
+            });
+
+            return { success: true };
+        }),
 });

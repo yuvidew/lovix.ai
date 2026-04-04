@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { EditorChat } from "./editor-chat";
 import { PreviewPanel } from "./preview-panel";
 import { useTRPC } from "@/trpc/client";
@@ -23,15 +23,16 @@ export const ProjectsByIdView = ({ projectId }: ProjectsByIdViewProps) => {
     const { data: project } = useSuspenseProjectById();
 
     // Load existing generated code from DB
-    useQuery({
-        ...trpc.projects.getGeneratedCode.queryOptions({ projectId }),
-        select: (data) => {
-            if (data && !generatedCode && !isStreaming) {
-                setGeneratedCode(data);
-            }
-            return data;
-        },
-    });
+    const { data: savedCode } = useQuery(
+        trpc.projects.getGeneratedCode.queryOptions({ projectId })
+    );
+
+    // Sync saved code with state (only when not streaming)
+    useEffect(() => {
+        if (savedCode && !generatedCode && !isStreaming) {
+            setGeneratedCode(savedCode);
+        }
+    }, [savedCode, generatedCode, isStreaming]);
 
     const projectUrl = `http://localhost:3000/preview/${projectId}`;
     const projectName = project?.name ?? "Loading...";

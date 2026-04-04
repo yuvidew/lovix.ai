@@ -54,8 +54,8 @@ export const PreviewPanel = ({
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script src="https://cdn.tailwindcss.com"><\/script>
   <style>
-    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; }
-    .preview-loading { display: flex; align-items: center; justify-content: center; min-height: 100vh; color: #9ca3af; font-size: 14px; }
+    html, body { margin: 0; padding: 0; min-height: 100%; font-family: system-ui, -apple-system, sans-serif; }
+    .preview-loading { display: flex; align-items: center; justify-content: center; height: 100vh; color: #9ca3af; font-size: 14px; }
   </style>
 </head>
 <body>
@@ -172,6 +172,7 @@ export const PreviewPanel = ({
                 projectName={projectName}
                 isChatOpen={isChatOpen}
                 onToggleChat={onToggleChat}
+                hasGeneratedCode={!!generatedCode}
             />
 
             {/* Content */}

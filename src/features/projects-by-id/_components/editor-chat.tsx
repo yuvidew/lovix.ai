@@ -128,23 +128,36 @@ export const EditorChat = ({
 
     // Auto-trigger AI generation for unanswered user messages (e.g., after home chat redirect)
     const hasTriggeredAutoGen = useRef(false);
+    const hasLoadedExistingCode = useRef(false);
+    
     useEffect(() => {
         if (
-            !hasTriggeredAutoGen.current &&
             messages &&
             messages.length > 0 &&
             activeConversationId &&
             !isGenerating
         ) {
-            const lastMsg = messages[messages.length - 1];
-            // If last message is from user and there's no assistant reply, auto-generate
-            if (lastMsg.role === "user" && !messages.some(m => m.role === "assistant")) {
-                hasTriggeredAutoGen.current = true;
-                generateAIResponse(lastMsg.content);
+            // First, check if there's already generated code in messages
+            if (!hasLoadedExistingCode.current && !currentCode) {
+                const assistantMsg = messages.find(m => m.role === "assistant" && m.codeBlocks?.length > 0);
+                if (assistantMsg?.codeBlocks?.[0]?.code) {
+                    hasLoadedExistingCode.current = true;
+                    onCodeUpdate(assistantMsg.codeBlocks[0].code);
+                    return; // Don't auto-generate if we found existing code
+                }
+            }
+
+            // Then, check if we need to auto-generate (no assistant reply yet)
+            if (!hasTriggeredAutoGen.current) {
+                const lastMsg = messages[messages.length - 1];
+                if (lastMsg.role === "user" && !messages.some(m => m.role === "assistant")) {
+                    hasTriggeredAutoGen.current = true;
+                    generateAIResponse(lastMsg.content);
+                }
             }
         }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [messages, activeConversationId, isGenerating]);
+    }, [messages, activeConversationId, isGenerating, currentCode]);
 
     const generateAIResponse = useCallback(async (prompt: string) => {
         if (!activeConversationId) return;

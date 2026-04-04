@@ -179,6 +179,7 @@ export const projectsRouter = createTRPCRouter({
     .query(async ({ ctx, input }) => {
       const { db, userId } = ctx;
       
+      // First try codeFile
       const codeFile = await db.codeFile.findFirst({
         where: {
           projectId: input.projectId,
@@ -189,7 +190,32 @@ export const projectsRouter = createTRPCRouter({
         },
       });
 
-      return codeFile?.content ?? null;
+      if (codeFile?.content) {
+        return codeFile.content;
+      }
+
+      // Fallback: check codeBlocks from latest assistant message
+      const latestMessage = await db.message.findFirst({
+        where: {
+          role: 'assistant',
+          conversation: {
+            project: {
+              id: input.projectId,
+              userId,
+            },
+          },
+        },
+        orderBy: { createdAt: 'desc' },
+        include: {
+          codeBlocks: true,
+        },
+      });
+
+      if (latestMessage?.codeBlocks?.[0]?.code) {
+        return latestMessage.codeBlocks[0].code;
+      }
+
+      return null;
     }),
 
   // Get all user's projects

@@ -22,6 +22,8 @@ Rules:
 - For CRUD apps: implement Create, Read, Update, Delete with a proper UI flow (modals, inline editing, or form-based).
 - For dashboards: make charts/data interactive, filters working, tabs switching content.
 - Ensure the design looks professional, production-ready, and FULLY FUNCTIONAL.
+- AVOID excessive empty space: Do NOT use min-h-screen on wrapper divs. Hero sections should have reasonable padding (py-16 to py-24), not full viewport height. Content should be visible immediately without excessive scrolling.
+- Keep layouts compact and content-dense — users should see meaningful content above the fold.
 
 NAVIGATION — CRITICAL SAFETY RULES:
 - NEVER use window.location.href, window.location.assign(), window.location.replace(), or any code that navigates to a different URL.

@@ -3,7 +3,7 @@ import { Card, CardHeader, CardTitle, CardDescription } from "@/components/ui/ca
 import {
     Clock,
     ExternalLink,
-    MoreHorizontal,
+    Trash2,
     FolderCode,
     type LucideIcon,
 } from "lucide-react";
@@ -17,9 +17,10 @@ interface ProjectCardProps {
     icon?: LucideIcon;
     createdAt: Date | string;
     href: string;
+    onDelete?: (id: string) => void;
 }
 
-export const ProjectCard = ({ id, title, description, type = "Project", icon: Icon = FolderCode, createdAt, href }: ProjectCardProps) => {
+export const ProjectCard = ({ id, title, description, type = "Project", icon: Icon = FolderCode, createdAt, href, onDelete }: ProjectCardProps) => {
     const router = useRouter();
     
     const formatDate = (date: Date | string) => {
@@ -39,7 +40,7 @@ export const ProjectCard = ({ id, title, description, type = "Project", icon: Ic
     return (
         <Card
             key={id}
-            className="group cursor-pointer transition-all hover:shadow-md hover:ring-2 hover:ring-primary/20"
+            className="group cursor-pointer transition-all hover:shadow-md hover:ring-2 hover:ring-primary/20 py-0"
             onClick={() => router.push(href)}
         >
             <CardHeader className="p-4">
@@ -50,25 +51,24 @@ export const ProjectCard = ({ id, title, description, type = "Project", icon: Ic
                     <div className="flex gap-1">
                         <Button
                             variant="ghost"
-                            size="icon-xs"
-                            className="opacity-0 transition-opacity group-hover:opacity-100"
+                            size="icon"
+                            
                             onClick={(e) => {
                                 e.stopPropagation();
-                                // Open in new tab
+                                window.open(href, '_blank');
                             }}
                         >
                             <ExternalLink className="h-3 w-3" />
                         </Button>
                         <Button
-                            variant="ghost"
-                            size="icon-xs"
-                            className="opacity-0 transition-opacity group-hover:opacity-100"
+                            variant="destructive"
+                            size="icon"
                             onClick={(e) => {
                                 e.stopPropagation();
-                                // Show options menu
+                                onDelete?.(id);
                             }}
                         >
-                            <MoreHorizontal className="h-4 w-4" />
+                            <Trash2 className="h-3.5 w-3.5" />
                         </Button>
                     </div>
                 </div>
